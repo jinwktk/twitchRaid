@@ -8,20 +8,22 @@
 
 ```bash
 # 今日のログ末尾50行を確認
-ssh mlove@192.168.0.99 "powershell Get-Content E:\GitHub\twitchRaid\logs\bot_$(Get-Date -Format 'yyyy-MM-dd').log -Tail 50"
+ssh mlove@192.168.0.99 "powershell Get-Content E:\GitHub\twitchRaid\logs\dokploy\bot_$(Get-Date -Format 'yyyy-MM-dd').log -Tail 50"
 
 # 最新のログファイル末尾50行
-ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 50 }"
+ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\dokploy\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 50 }"
 
 # ログファイル一覧（最新順）
-ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 10 | Format-Table Name, Length, LastWriteTime"
+ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\dokploy\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 10 | Format-Table Name, Length, LastWriteTime"
 
 # ERRORだけ抽出（最新ログ）
-ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Select-String -Path $_.FullName -Pattern ERROR -SimpleMatch }"
+ssh mlove@192.168.0.99 "powershell Get-ChildItem E:\GitHub\twitchRaid\logs\dokploy\*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Select-String -Path $_.FullName -Pattern ERROR -SimpleMatch }"
 
 # 特定日付のログ確認（例: 2026-03-22）
 ssh mlove@192.168.0.99 "type E:\GitHub\twitchRaid\logs\bot_2026-03-22.log"
 ```
+
+2026-11-29以降、Dokploy本番のログはコンテナの `/app/logs` を `E:\GitHub\twitchRaid\logs\dokploy` に保存している。`E:\GitHub\twitchRaid\logs` 直下はPM2時代（〜2026-06-20）の古いログ。
 
 **接続情報**: ユーザー `mlove`、公開鍵認証設定済み（パスワード不要）
 

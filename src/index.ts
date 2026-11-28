@@ -3,7 +3,15 @@ import { Bot } from "./bot";
 import { GitManager } from "./git-manager";
 import { SystemWatcher } from "./system-watcher";
 import { getValidAccessToken } from "./auth/token-manager";
-import logger from "./utils/logger";
+import logger, { flushLogger } from "./utils/logger";
+import { formatCrashReason, registerCrashHandlers } from "./utils/crash-handlers";
+
+registerCrashHandlers({
+  process,
+  logger,
+  exit: (code) => process.exit(code),
+  flush: flushLogger,
+});
 
 async function main(): Promise<void> {
   const maxRetries = 10;
@@ -62,7 +70,7 @@ async function main(): Promise<void> {
       break; // 正常起動
     } catch (e) {
       retryCount++;
-      logger.error(`❌ メインループでエラー発生: ${e}`);
+      logger.error(`❌ メインループでエラー発生: ${formatCrashReason(e)}`);
 
       if (retryCount < maxRetries) {
         const waitTime = Math.min(backoffDelay * 2 ** retryCount, 300);
@@ -72,7 +80,8 @@ async function main(): Promise<void> {
         await sleep(waitTime * 1000);
       } else {
         logger.error("❌ 最大再試行回数に達しました。プロセスを再起動します...");
-        process.exit(1); // PM2が再起動する
+        await Promise.race([flushLogger(), sleep(3000)]);
+        process.exit(1); // Swarmが再起動する
       }
     }
   }
@@ -82,7 +91,11 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-main().catch((e) => {
-  logger.error(`⚠️ 致命的エラー: ${e}`);
+main().catch(async (e) => {
+  logger.error(`⚠️ 致命的エラー: ${formatCrashReason(e)}`);
+  await Promise.race([
+    flushLogger(),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
   process.exit(1);
 });

@@ -50,4 +50,12 @@ const logger = winston.createLogger({
   ],
 });
 
+/** ファイルへの書き込みを終えるまで待つ（プロセス終了直前用）。以後のログは書けない。 */
+export function flushLogger(): Promise<void> {
+  return new Promise((resolve) => {
+    dailyRotate.once("finish", () => resolve());
+    logger.end();
+  });
+}
+
 export default logger;

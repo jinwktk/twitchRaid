@@ -27,6 +27,8 @@ npm run pm2:logs    # ログ確認
 
 ### ログ確認運用
 - BotはサブPCで動かす運用のため、問題確認時はローカル作業PCのログだけでなく、必ずサブPC側のDokploy/Swarmログと `logs/bot_YYYY-MM-DD.log` を確認する
+- Dokploy本番の `logs/bot_YYYY-MM-DD.log` は、2026-11-29以降コンテナの `/app/logs` をサブPCの `E:\GitHub\twitchRaid\logs\dokploy` にbind mountして残している（Dokploy mount `FGXvIgJCAkLsEVmzszLHE`）。以前はコンテナ内にしか無く、コンテナ削除と一緒に消えていた。`logs` 直下はPM2時代のログと日次ローテーションのaudit fileがあり、そのままmountすると保持数10件の設定で古いログが削除されるため、専用の `dokploy` サブフォルダにしている
+- 捕まえられなかった例外（`uncaughtException`）と処理されなかったPromiseの失敗（`unhandledRejection`）は、スタックトレース付きで `💥 ... でプロセスを終了します` とログに書き、ファイルへの書き込みを最大3秒待ってから終了コード1で終了する（`src/utils/crash-handlers.ts`）。Swarmが再起動するので、停止の理由はこのログで確認する
 - 2026-06-22の本番確認では、主要Swarmサービス（Bot、Memory WebUI、mem0、qdrant、Ollama、SearXNG）はRunningで、Memory WebUI/mem0/qdrant/SQLite整合性も正常。Bot serviceは一時的な確認コマンド投入ミスにより `rollback_completed` になっていたため、本番コンテナ内確認は `docker service update --args` ではなく `docker exec <container> ...` を使う
 - `docker service inspect --pretty` はDokploy環境変数の秘密値を表示するため、ログ調査では使わない。必要な項目だけ `docker inspect --format` などで抽出し、APIキー、Token、Webhook、メモ本文、チャット本文を記録しない
 - mem0検索・保存はfail-open運用。2026-07-02時点のサブPC本番は `CHAT_AI_MEM0_TIMEOUT_MS=6000`。以前の `2000` ではOllama `nomic-embed-text` のcold loadや保存処理が約3秒かかった時にBot側だけ `reason=failed` になることがあった。会話本体は継続するが、頻発する場合はembeddingモデルのプリウォーム/常駐を検討する
@@ -458,6 +460,7 @@ internal-docs/
 
 ## 更新履歴
 
+- **2026-11-29**: 11/25に2回あった終了コード1の停止は、コンテナと一緒にログが消えていて原因を追えなかった。再発時に原因が残るよう、未処理の例外・Promise失敗をスタックトレース付きでログへ書いてから終了するハンドラを追加し、Dokployで `/app/logs` を `E:\GitHub\twitchRaid\logs\dokploy` に保存するようにした
 - **2026-11-29**: 本番が11/8に手動buildした旧image（f631631）のままで、push後のDokploy deployは旧imageを再起動するだけだった。Dokployアプリの取得元をGitHub `main`＋`Dockerfile` ビルドへ切り替え、24a588b（`!mangaadmin`）を本番へ反映した。新コンテナで `normalizeMangaSpecialUsers` の存在、Twitchログイン・EventSub購読・Clip同期の正常動作、再起動0回を確認済み
 - **2026-11-15**: `!mangaadmin <ユーザー名>` でManga専用のリキャスト免除を付与・剥奪できるようにした。操作は配信者・モデレーター・既存の特別ユーザーに限定し、設定を保存して再起動後も引き継ぐ。
 - **2026-11-08**: `!youtube` と定期案内の短縮URLを、正しいるっかるんYouTubeチャンネルへ転送する `https://is.gd/rukalun_youtube` に変更した。
