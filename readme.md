@@ -34,8 +34,9 @@ npm run pm2:logs    # ログ確認
 - Dokployで `.env` が無い場合、Twitch token refresh後の更新値は既定で `/app/data/runtime.env` に保存し、次回起動時はDokploy環境変数より優先して読む。保存先を明示したい場合は `TWITCH_RUNTIME_ENV_FILE=/app/data/runtime.env` のように設定する
 - DokployのEnvironment Variablesが誤って `TWITCH_CLIENT_ID` 1項目へ文字列 `\n` 区切りで連結された場合も、Botは起動時に個別キーへ復元して読む。正しく独立して設定された環境変数と `runtime.env` は連結ブロックより優先する。これは再発時の安全策であり、Dokploy DBとSwarm service側も1行1キーへ正規化して運用する
 - Dokploy運用では `GIT_AUTO_UPDATE_ENABLED=false` を設定し、コンテナ内の自己 `git pull` / 定期再起動監視を止める。更新はDokployのデプロイで反映する
+- 2026-11-29以降、DokployのtwitchRaidアプリ（`tZTEPPXj2qfOwAAPpdCmD`）は GitHub `jinwktk/twitchRaid` の `main` を取得元（`sourceType=git`）にし、リポジトリ直下の `Dockerfile` でビルドする（`buildType=dockerfile`）。`main` へpushすると、サブPCの監視タスク `DokployGithubAutoDeploy` がDokployのdeployを呼び、Dokployが `twitch-raid-apcz9n:latest` をビルドして入れ替える。手動でimageをbuild・pushする必要はない。このビルドではテストを実行しないため、push前にローカルで `npm test` を通す
 - `.github/workflows/deploy.yml` は旧PM2運用向けの手動workflowとして残し、main pushでは起動しない。Dokploy移行後の本番反映はDokploy/Swarmサービス側で確認する
-- サブPCのDokploy用ローカルregistryは `127.0.0.1:5050`。twitchRaidのDokployアプリ `dockerImage` は `localhost:5050/twitch-raid-apcz9n:local` を使う。`127.0.0.1:5000` は現在registryではないため、`localhost:5000/twitch-raid-apcz9n:local` のままだとDokployのpullが `not found` で失敗する
+- サブPCのDokploy用ローカルregistryは `127.0.0.1:5050`。2026-11-28までは手動buildした `localhost:5050/twitch-raid-apcz9n:local` をDokployの `dockerImage` にしていたが、この方式ではpushしても旧imageが再起動されるだけで、11/8以降の変更が本番に入っていなかった。旧imageはregistryに残しており、取得元をdocker image `localhost:5050/twitch-raid-apcz9n:local` に戻せば切り替え前の状態へ戻せる
 - 2026-06-21 17:35 JST時点のサブPCDokploy本番は revision `1a496cdfd4dbe5b1979d742fa4bff8e093d4175d` を反映済み。`CHAT_AI_MEM0_ENABLED=true` / `CHAT_AI_MEM0_ENDPOINT=http://mem0:8888` / `CHAT_AI_MEM0_USER_ID=rukalun` をDokploy envへ永続化し、実コンテナからself-host Mem0 OSSへ保存/検索probeが成功することを確認済み。Mem0 APIキー値は記録しない
 - 2026-06-21時点のサブPCDokploy本番は revision `7bce437ec86986c5c013c7c488ff0666900af0d0` を反映済み。`!boom` / `!game` のアーカイブ配信取得は、Bot本番のTwitch client id/access tokenを使って Helix videos API を `Accept-Encoding: identity` の直fetchで20件ずつ取得する。実コンテナ上で `buildBoomSummary` が実Twitch APIから `analyzedVideos=2` を返すこと、起動ログが正常で `boom集計失敗` が出ていないことを確認済み
 - Dokployコンテナから `/mnt/e/GitHub/RukalunPage` を見る場合、Windows側checkoutのCRLF差分だけで公開repoがdirtyに見えることがある。公開JSON publisherは追跡済みファイルの空白・改行だけの差分ならremote同期で破棄し、実内容の未コミット変更や未追跡ファイルは引き続き保護してスキップする
@@ -457,6 +458,7 @@ internal-docs/
 
 ## 更新履歴
 
+- **2026-11-29**: 本番が11/8に手動buildした旧image（f631631）のままで、push後のDokploy deployは旧imageを再起動するだけだった。Dokployアプリの取得元をGitHub `main`＋`Dockerfile` ビルドへ切り替え、24a588b（`!mangaadmin`）を本番へ反映した。新コンテナで `normalizeMangaSpecialUsers` の存在、Twitchログイン・EventSub購読・Clip同期の正常動作、再起動0回を確認済み
 - **2026-11-15**: `!mangaadmin <ユーザー名>` でManga専用のリキャスト免除を付与・剥奪できるようにした。操作は配信者・モデレーター・既存の特別ユーザーに限定し、設定を保存して再起動後も引き継ぐ。
 - **2026-11-08**: `!youtube` と定期案内の短縮URLを、正しいるっかるんYouTubeチャンネルへ転送する `https://is.gd/rukalun_youtube` に変更した。
 - **2026-11-07**: `!chat 画面見て` で映像・音声を確認しても答えられない細部は、観測できた範囲で返し、自動検索と再生成の待ち時間を減らした。
