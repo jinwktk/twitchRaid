@@ -9,6 +9,14 @@ import {
 } from "../../src/docs/clip-search-data-publisher";
 import logger from "../../src/utils/logger";
 
+// 実行OSに合わせた絶対パスを作る（WindowsでもLinuxのCIでも同じテストが通るように）
+const TEST_REPO_ROOT = path.resolve(
+  process.platform === "win32" ? "C:\\repo" : "/repo"
+);
+function repoPath(...segments: string[]): string {
+  return path.join(TEST_REPO_ROOT, ...segments);
+}
+
 function makePublisher(options: {
   enabled?: boolean;
   nowMs?: () => number;
@@ -24,10 +32,10 @@ function makePublisher(options: {
 }) {
   return new ClipSearchDataPublisher({
     enabled: options.enabled ?? true,
-    repoDir: options.repoDir ?? "C:\\repo\\twitchRaid",
+    repoDir: options.repoDir ?? repoPath("twitchRaid"),
     publishRepoDir: options.publishRepoDir,
-    dbPath: "C:\\repo\\twitchRaid\\data\\clips.sqlite",
-    outPath: options.outPath ?? "C:\\repo\\twitchRaid\\docs\\clip-search-data.json",
+    dbPath: repoPath("twitchRaid", "data", "clips.sqlite"),
+    outPath: options.outPath ?? repoPath("twitchRaid", "docs", "clip-search-data.json"),
     minIntervalMs: options.minIntervalMs,
     nowMs: options.nowMs,
     runCommand: options.runCommand ?? vi.fn().mockResolvedValue({ stdout: "", stderr: "" }),
@@ -162,11 +170,11 @@ describe("ClipSearchDataPublisher", () => {
       ["git", "rev-parse", "origin/main"],
       [
         path.basename(process.execPath),
-        "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+        repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
         "--db",
-        "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+        repoPath("twitchRaid", "data", "clips.sqlite"),
         "--out",
-        "C:\\repo\\twitchRaid\\docs\\clip-search-data.json",
+        repoPath("twitchRaid", "docs", "clip-search-data.json"),
       ],
       ["git", "status", "--porcelain", "--", "docs/clip-search-data.json"],
       ["git", "add", "--", "docs/clip-search-data.json"],
@@ -386,11 +394,11 @@ describe("ClipSearchDataPublisher", () => {
       ["git", "rev-parse", "origin/main"],
       [
         path.basename(process.execPath),
-        "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+        repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
         "--db",
-        "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+        repoPath("twitchRaid", "data", "clips.sqlite"),
         "--out",
-        "C:\\repo\\twitchRaid\\docs\\clip-search-data.json",
+        repoPath("twitchRaid", "docs", "clip-search-data.json"),
       ],
       ["git", "status", "--porcelain", "--", "docs/clip-search-data.json"],
       ["git", "add", "--", "docs/clip-search-data.json"],
@@ -405,9 +413,9 @@ describe("ClipSearchDataPublisher", () => {
       latestCommitSubject: "RukalunPage初期構築\n",
     });
     const publisher = makePublisher({
-      repoDir: "C:\\repo\\twitchRaid",
-      publishRepoDir: "C:\\repo\\RukalunPage",
-      outPath: "C:\\repo\\RukalunPage\\clip-search-data.json",
+      repoDir: repoPath("twitchRaid"),
+      publishRepoDir: repoPath("RukalunPage"),
+      outPath: repoPath("RukalunPage", "clip-search-data.json"),
       runCommand,
     });
 
@@ -424,11 +432,11 @@ describe("ClipSearchDataPublisher", () => {
       ["git", "rev-parse", "origin/main"],
       [
         path.basename(process.execPath),
-        "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+        repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
         "--db",
-        "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+        repoPath("twitchRaid", "data", "clips.sqlite"),
         "--out",
-        "C:\\repo\\RukalunPage\\clip-search-data.json",
+        repoPath("RukalunPage", "clip-search-data.json"),
       ],
       ["git", "status", "--porcelain", "--", "clip-search-data.json"],
       ["git", "add", "--", "clip-search-data.json"],
@@ -437,15 +445,15 @@ describe("ClipSearchDataPublisher", () => {
       ["git", "push", "origin", "HEAD:main"],
     ]);
     expect(calls.map((call) => call.cwd)).toEqual([
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\twitchRaid",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
-      "C:\\repo\\RukalunPage",
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
+      repoPath("twitchRaid"),
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
+      repoPath("RukalunPage"),
     ]);
   });
 
@@ -474,11 +482,11 @@ describe("ClipSearchDataPublisher", () => {
       ["git", "reset", "--hard", "origin/main"],
       [
         path.basename(process.execPath),
-        "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+        repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
         "--db",
-        "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+        repoPath("twitchRaid", "data", "clips.sqlite"),
         "--out",
-        "C:\\repo\\twitchRaid\\docs\\clip-search-data.json",
+        repoPath("twitchRaid", "docs", "clip-search-data.json"),
       ],
       ["git", "status", "--porcelain", "--", "docs/clip-search-data.json"],
       ["git", "add", "--", "docs/clip-search-data.json"],
@@ -521,11 +529,11 @@ describe("ClipSearchDataPublisher", () => {
         ["git", "reset", "--hard", "upstream/pages"],
         [
           path.basename(process.execPath),
-          "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+          repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
           "--db",
-          "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+          repoPath("twitchRaid", "data", "clips.sqlite"),
           "--out",
-          "C:\\repo\\twitchRaid\\docs\\clip-search-data.json",
+          repoPath("twitchRaid", "docs", "clip-search-data.json"),
         ],
         ["git", "status", "--porcelain", "--", "docs/clip-search-data.json"],
         ["git", "add", "--", "docs/clip-search-data.json"],
@@ -649,8 +657,8 @@ describe("ClipSearchDataPublisher", () => {
       },
     });
     const publisher = makePublisher({
-      publishRepoDir: "C:\\repo\\RukalunPage",
-      outPath: "C:\\repo\\RukalunPage\\clip-search-data.json",
+      publishRepoDir: repoPath("RukalunPage"),
+      outPath: repoPath("RukalunPage", "clip-search-data.json"),
       runCommand,
     });
 
@@ -722,8 +730,8 @@ describe("ClipSearchDataPublisher", () => {
       whitespaceOnlyDirty: true,
     });
     const publisher = makePublisher({
-      publishRepoDir: "C:\\repo\\RukalunPage",
-      outPath: "C:\\repo\\RukalunPage\\clip-search-data.json",
+      publishRepoDir: repoPath("RukalunPage"),
+      outPath: repoPath("RukalunPage", "clip-search-data.json"),
       runCommand,
     });
 
@@ -747,11 +755,11 @@ describe("ClipSearchDataPublisher", () => {
         ["git", "reset", "--hard", "origin/main"],
         [
           path.basename(process.execPath),
-          "C:\\repo\\twitchRaid\\scripts\\export-clip-search-data.mjs",
+          repoPath("twitchRaid", "scripts", "export-clip-search-data.mjs"),
           "--db",
-          "C:\\repo\\twitchRaid\\data\\clips.sqlite",
+          repoPath("twitchRaid", "data", "clips.sqlite"),
           "--out",
-          "C:\\repo\\RukalunPage\\clip-search-data.json",
+          repoPath("RukalunPage", "clip-search-data.json"),
         ],
         ["git", "status", "--porcelain", "--", "clip-search-data.json"],
         ["git", "add", "--", "clip-search-data.json"],

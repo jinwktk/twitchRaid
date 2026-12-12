@@ -295,8 +295,10 @@ function containsDisallowedEnglishGeneralWord(
   return false;
 }
 
+// ♡(U+2661)や♪(U+266A)はExtended_Pictographicに含まれないため、
+// トランプ記号・音符のブロック(U+2660-U+266F)もまとめて取り除く。
 function removeEmoji(value: string): string {
-  return value.replace(/\p{Extended_Pictographic}/gu, "");
+  return value.replace(/[\p{Extended_Pictographic}\u2660-\u266F]/gu, "");
 }
 
 function isLowInformationReply(value: string): boolean {
